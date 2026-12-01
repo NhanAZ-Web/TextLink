@@ -1,42 +1,64 @@
 # TextLink
 
-A small, static, peer-to-peer text sharing website. Send links, notes and code between two browsers using a reliable, ordered WebRTC DataChannel. There is no application backend, signaling service, account, analytics, external asset or build step.
+Share text directly between two browsers using a reliable, ordered WebRTC DataChannel. Send notes, links and code without an account or a message server. The app has no backend, signaling service, analytics, external assets or build step.
+
+The interface uses only black, white and shades of gray. It follows the system light or dark appearance and adapts to smaller screens.
 
 ## Deploy to GitHub Pages
 
-1. Create a GitHub repository and upload the **contents of this folder** (including `index.html` and `.nojekyll`) into its root.
-2. Open **Settings → Pages**. Under **Build and deployment**, select **Deploy from a branch**.
-3. Choose `main` (or your default branch) and `/ (root)`, then **Save**.
-4. Open the HTTPS Pages URL shown in Settings, usually `https://USERNAME.github.io/REPOSITORY/`.
+1. Create a GitHub repository. Upload the contents of this folder, including `index.html` and `.nojekyll`, to the repository root.
+2. Open **Settings**, then **Pages**. Under **Build and deployment**, select **Deploy from a branch**.
+3. Choose `main` or your default branch. Select `/ (root)` and save.
+4. Open the HTTPS Pages URL shown in Settings. It usually looks like `https://USERNAME.github.io/REPOSITORY/`.
 
-All links are relative and work in a project-site subdirectory. No npm install, build, API keys or environment variables are needed. If the site is already public, do not put private data into the repository.
+All asset paths are relative and work in a project site subdirectory. No npm install, build, API keys or environment variables are needed. Do not commit private data to a public repository.
 
-## Use
+## Connect and share
 
-- Open the website on both devices. Prefer the same Wi-Fi or LAN.
-- Device A: select **Create a session**, then copy its offer code to Device B.
-- Device B: select **Join a session**, paste A's offer, choose **Generate answer**, and send the answer code back to A.
-- Device A: paste B's answer, select **Connect**, and wait for both pages to display **Connected**.
-- Both devices can now send text. Use the Copy button on any message. Ctrl/Command + Enter also sends a message.
-- Exchange connection codes through an existing trusted channel (for example, a messenger). Codes are not short room PINs and cannot be resolved by the hosting server.
+1. Open the site on both devices. Prefer the same Wi-Fi or LAN.
+2. On device A, select **Create a session**. Copy the offer code and share it with device B.
+3. On device B, select **Join a session** and paste the offer. Select **Generate answer** and share the answer code with device A.
+4. On device A, paste the answer and select **Connect**. Wait until both devices display "Connected".
+5. Send text from either device. Use **Copy** on any message. Press Ctrl + Enter or Command + Enter to send with the keyboard.
+
+Exchange connection codes through a trusted channel, such as a private messenger. The codes are not short room PINs. The hosting server cannot resolve them.
+
+Select **Clear** to remove messages from the current browser. Select **Reset** to close the connection and clear the session.
 
 ## Privacy and limitations
 
-- By default the browser uses no STUN or TURN servers. Same-network direct connections are the primary use case. Some Wi-Fi networks isolate clients or block local WebRTC.
-- For separate networks, both devices may enable **Try connecting across networks** before starting. This opts into a public Google STUN service (`stun:stun.l.google.com:19302`), which can see their network address. STUN discovers addresses; it does not carry messages. Direct connectivity is not guaranteed, especially under restrictive NAT/firewalls. There is no TURN relay or automatic peer discovery.
-- WebRTC encrypts data in transit. Connection codes include SDP/ICE information and certificate fingerprints and are not identity-verified by a server. Share them only with the intended peer using a trusted channel; do not post them publicly.
-- The page needs to stay open on both devices. Messages are in browser memory; reloading or resetting clears the history. Clearing messages affects this browser only, not the peer or clipboard. There are no cookies or persistent chat storage in this application. The hosting provider can still log ordinary page requests.
-- Each message is capped at 1 MiB of UTF-8. The app splits it into binary chunks, uses backpressure and acknowledges delivery. The interface retains at most 50 messages or 4 MiB of text, whichever limit is reached first. Older messages are removed from the view.
-- No QR scanner, file transfers, automatic clipboard reading, offline PWA cache, group sessions or TURN fallback. Clipboard actions depend on browser permissions; ordinary selection/copy/paste is the fallback. This app is designed for modern browsers over HTTPS.
+### Network connection
+
+By default, TextLink uses no STUN or TURN servers. Direct connections on the same network are the primary use case. Some Wi-Fi networks isolate devices or block WebRTC.
+
+For separate networks, enable **Try connecting across networks** on both devices before creating or joining a session. This uses the public Google STUN service at `stun:stun.l.google.com:19302`. STUN can see your network address but does not carry messages. Direct connections are not guaranteed, especially behind restrictive NAT or firewalls. There is no TURN relay or automatic peer discovery.
+
+### Privacy
+
+WebRTC encrypts data in transit. Connection codes contain SDP and ICE information as well as certificate fingerprints. A server does not verify the identity of the other device. Share codes only with the intended peer through a trusted channel. Do not publish them.
+
+Keep both pages open. Messages exist in browser memory only. Reloading or resetting clears the history. Clearing messages affects the current browser, not the other device or the clipboard. The app uses no cookies or persistent chat storage. The hosting provider can still log ordinary page requests.
+
+### Limits
+
+Each message is limited to 1 MiB of UTF-8 text. TextLink splits messages into binary chunks, uses backpressure and acknowledges delivery. The interface keeps at most 50 messages or 4 MiB of text, whichever limit comes first. Older messages are removed from the view.
+
+The app does not provide QR scanning, file transfers, automatic clipboard reading, offline PWA caching, group sessions or TURN fallback. Copy and paste buttons depend on browser permissions. Manual selection, copying and pasting are available as a fallback. Use a modern browser over HTTPS.
 
 ## Local development
+
+Serve the project directory with Python.
 
 ```sh
 python3 -m http.server 8000
 ```
 
-Open `http://localhost:8000/` in two browser windows. The localhost origin is typically treated as secure by browsers. Use HTTPS for deployment or testing on a different device.
+Open `http://localhost:8000/` in two browser windows. Browsers normally treat localhost as a secure origin. Use HTTPS when deploying the site or testing from another device.
 
-## Validation status
+## Validation
 
-The source passed JavaScript syntax checks. Chromium rendered the desktop, mobile-width and dark interfaces. Automated tests using an in-memory mock transport covered code exchange, invalid codes, two-way Unicode messages, delivery receipts, an exact 1 MiB message, concurrent transfers, limits and reset. Native Chromium generated a WebRTC offer, but the managed environment blocked local network access and provided no ICE candidates; a real network transfer has not yet been verified. Test with two physical devices after deploying.
+The redesigned source passed JavaScript syntax checks. Chromium rendered the light and dark interfaces at widths of 320, 390, 768 and 1440 pixels. The initial and join views had no horizontal page overflow at these widths.
+
+Browser tests with a simulated transport covered offer and answer exchange, invalid codes, clipboard actions, two-way Unicode messages, safe text rendering, the keyboard shortcut, delivery receipts, concurrent transfers, the 1 MiB message limit, both history limits, clearing, reset, reconnection and invalid protocol data. The tests also checked the optional STUN configuration. The simulated transport does not verify actual network connectivity or real clipboard permissions.
+
+Native Chromium generated an offer but found no ICE candidates in the restricted test environment. Local HTTP navigation was also blocked, so browser checks loaded the source directly. A real device-to-device transfer and a live GitHub Pages deployment have not been verified. After deploying, test with two physical devices on the same network and then with optional STUN if needed.

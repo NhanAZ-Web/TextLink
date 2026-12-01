@@ -45,10 +45,10 @@ function ready(s = session) {
 function updateComposer() {
   const connected = ready();
   ui.message.disabled = !connected || Boolean(session?.sending);
-  ui.message.placeholder = connected ? 'Type or paste your text here…' : 'Connect first to send text…';
+  ui.message.placeholder = connected ? 'Type or paste your text' : 'Connect first to send text';
   ui.send.disabled = !connected || Boolean(session?.sending) || draftBytes === 0 || draftBytes > MAX_TEXT;
-  ui.send.firstChild.nodeValue = session?.sending ? 'Sending… ' : 'Send text ';
-  ui['message-count'].textContent = `${formatBytes(draftBytes)} / 1 MiB`;
+  ui.send.textContent = session?.sending ? 'Sending...' : 'Send text';
+  ui['message-count'].textContent = `${formatBytes(draftBytes)} / 1 MiB${draftBytes > MAX_TEXT ? ' (Over limit)' : ''}`;
   ui['message-count'].classList.toggle('over', draftBytes > MAX_TEXT);
 }
 function formatBytes(n) {
@@ -89,7 +89,7 @@ async function copyText(text, fallbackElement) {
   if (fallbackElement) {
     fallbackElement.focus(); fallbackElement.select();
     if (document.execCommand?.('copy')) return;
-    throw new Error('Clipboard access is unavailable. The code is selected; copy it manually.');
+    throw new Error('Clipboard access is unavailable. The code is selected. Copy it manually.');
   }
   const field = document.createElement('textarea');
   field.value = text; field.setAttribute('readonly', ''); field.style.position = 'fixed'; field.style.opacity = '0';
@@ -119,7 +119,7 @@ function addMessage(text, bytes, sent, id = '') {
   const body = document.createElement('p'); body.className = 'message-body'; body.textContent = text;
   card.append(meta, body);
   let delivery = null;
-  if (sent) { delivery = document.createElement('div'); delivery.className = 'delivery'; delivery.textContent = 'Sending…'; card.append(delivery); }
+  if (sent) { delivery = document.createElement('div'); delivery.className = 'delivery'; delivery.textContent = 'Sending...'; card.append(delivery); }
   show(ui['empty-chat'], false);
   ui.messages.append(card);
   const item = { card, bytes, id, delivery };
@@ -146,7 +146,7 @@ function waitForIce(s) {
     function cancelled() { finish(new Error('Connection cancelled.')); }
     pc.addEventListener('icegatheringstatechange', check);
     s.abort.signal.addEventListener('abort', cancelled, { once: true });
-    timeout = setTimeout(() => finish(new Error('Gathering network addresses timed out. Reset and try again; same-Wi-Fi mode may be faster.')), 25000);
+    timeout = setTimeout(() => finish(new Error('Finding network addresses timed out. Reset and try again. Using the same Wi-Fi may be faster.')), 25000);
     if (s.abort.signal.aborted) cancelled(); else check();
   });
 }
@@ -165,7 +165,7 @@ function endSession(s, label, explanation) {
 }
 function beginConnecting(s) {
   if (!isCurrent(s) || s.ended || ready(s)) return;
-  status('Connecting…', 'working');
+  status('Connecting...', 'working');
   clearTimeout(s.connectTimer);
   s.connectTimer = setTimeout(() => {
     if (isCurrent(s) && !ready(s)) endSession(s, 'Connection failed', 'The devices could not connect. Check the exchanged codes, try the same Wi-Fi, or enable optional STUN on both devices and start again.');
@@ -182,13 +182,13 @@ function refreshConnection(s) {
     status('Connected', 'connected'); show(ui['setup-view'], false); show(ui['connected-view']); note('setup');
   } else if (s.wasConnected) {
     status('Connection interrupted', 'working'); show(ui['connected-view'], false);
-    note('setup', 'Connection interrupted. Waiting to reconnect; reset if it does not recover.', true);
+    note('setup', 'Connection interrupted. Waiting to reconnect. Reset if it does not recover.', true);
     clearTimeout(s.connectTimer);
     s.connectTimer = setTimeout(() => {
       if (isCurrent(s) && !ready(s)) endSession(s, 'Disconnected', 'The connection could not recover. Reset to start a new session.');
     }, 30000);
   } else if (state === 'connecting' && s.role === 'host') {
-    status('Connecting…', 'working');
+    status('Connecting...', 'working');
   }
   updateComposer();
 }
@@ -275,7 +275,7 @@ async function start(role) {
     prepareInput('Offer from the other device', 'Ask the other device to create a session and send its offer code.', 'Generate answer');
     return;
   }
-  status('Creating offer…', 'working');
+  status('Creating offer...', 'working');
   ui['setup-description'].textContent = '1. Send your offer to the other device. 2. Paste the answer it sends back.';
   try {
     await s.pc.setLocalDescription(await s.pc.createOffer());
@@ -295,7 +295,7 @@ async function applyRemote() {
   try { description = decodeCode(ui['remote-code'].value, s.role === 'host' ? 'answer' : 'offer'); }
   catch (error) { note('setup', error.message, true); return; }
   note('setup'); lockInput(true);
-  status(s.role === 'host' ? 'Connecting…' : 'Creating answer…', 'working');
+  status(s.role === 'host' ? 'Connecting...' : 'Creating answer...', 'working');
   try {
     await s.pc.setRemoteDescription(description);
   } catch {
@@ -308,7 +308,7 @@ async function applyRemote() {
   if (!isCurrent(s) || s.ended) return;
   if (s.role === 'host') {
     show(ui['input-area'], false); show(ui['output-area'], false);
-    if (!ready(s)) { ui['setup-description'].textContent = 'Answer accepted. Establishing the direct connection…'; beginConnecting(s); }
+    if (!ready(s)) { ui['setup-description'].textContent = 'Answer accepted. Establishing the direct connection...'; beginConnecting(s); }
     return;
   }
   try {
@@ -369,7 +369,7 @@ async function sendMessage(event) {
       s.channel.send(bytes.subarray(offset, offset + chunkSize));
     }
     if (!isCurrent(s)) return;
-    if (item.delivery.textContent !== 'Delivered') item.delivery.textContent = 'Sent · awaiting receipt';
+    if (item.delivery.textContent !== 'Delivered') item.delivery.textContent = 'Sent. Awaiting receipt.';
     ui.message.value = ''; draftBytes = 0;
   } catch (error) {
     if (!isCurrent(s)) return;
@@ -410,7 +410,7 @@ ui['paste-code'].addEventListener('click', async () => {
     if (!navigator.clipboard?.readText) throw new Error('Clipboard access unavailable.');
     const text = await navigator.clipboard.readText();
     if (session === s && !ui['remote-code'].disabled) { ui['remote-code'].value = text; ui['remote-code'].focus(); note('setup'); }
-  } catch { if (session === s) { ui['remote-code'].focus(); note('setup', 'Use your browser or keyboard’s Paste command in the code field.'); } }
+  } catch { if (session === s) { ui['remote-code'].focus(); note('setup', 'Use the Paste command in your browser or on your keyboard.'); } }
 });
 ui.message.addEventListener('input', recalculateDraft);
 ui.message.addEventListener('keydown', (event) => {
