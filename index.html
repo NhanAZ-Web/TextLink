@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Send text directly between two browsers with WebRTC. No account, no server-side storage.">
+  <meta name="referrer" content="no-referrer">
+  <title>TextLink — direct text sharing</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="masthead">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 9h14m-4-4 4 4-4 4M19 15H5m4-4-4 4 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>TextLink</span></div>
+      <span id="status" class="status" data-state="idle" role="status"><span class="status-dot"></span><span id="status-text">Not connected</span></span>
+    </header>
+    <div class="intro">
+      <h1>Text, straight to<br class="wide-break"> your other device.</h1>
+      <p>Share a note, a link, or a piece of code directly with another browser. No account or upload required.</p>
+    </div>
+    <noscript><p class="notice error">JavaScript is required for WebRTC text sharing.</p></noscript>
+    <p id="unsupported" class="notice error" hidden>This browser does not support the WebRTC APIs needed by TextLink. Try a recent Chrome, Edge, Firefox, or Safari over HTTPS.</p>
+    <section class="panel" aria-labelledby="connect-title">
+      <div class="panel-head">
+        <div><p class="eyebrow">01 / CONNECTION</p><h2 id="connect-title">Connect devices</h2></div>
+        <button id="reset" class="button ghost small" type="button" hidden>Reset</button>
+      </div>
+      <div id="start-view">
+        <p class="muted">Open this page on both devices. Start a session on one and join it on the other.</p>
+        <div class="start-actions">
+          <button id="start-host" class="button primary" type="button">Create a session <span aria-hidden="true">↗</span></button>
+          <button id="start-join" class="button secondary" type="button">Join a session <span aria-hidden="true">↘</span></button>
+        </div>
+        <label class="option"><input id="use-stun" type="checkbox" aria-describedby="stun-note"><span>Try connecting across networks</span></label>
+        <p id="stun-note" class="hint">Optional: contacts a public Google STUN server to discover your network address. Enable on both devices if needed. A direct connection is not guaranteed.</p>
+      </div>
+      <div id="setup-view" hidden>
+        <p id="setup-description" class="muted"></p>
+        <div id="output-area" class="field-group" hidden>
+          <label for="local-code" id="local-label">Your connection code</label>
+          <div class="code-wrap"><textarea id="local-code" rows="3" readonly spellcheck="false" autocapitalize="off" aria-describedby="local-hint"></textarea></div>
+          <div class="field-bottom"><p id="local-hint" class="hint"></p><button id="copy-code" class="button secondary small" type="button">Copy code</button></div>
+        </div>
+        <div id="input-area" class="field-group" hidden>
+          <label id="remote-label" for="remote-code">Other device's code</label>
+          <textarea id="remote-code" rows="3" placeholder="Paste the connection code here…" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="remote-hint"></textarea>
+          <div class="field-bottom"><p id="remote-hint" class="hint"></p><button id="paste-code" class="button ghost small" type="button">Paste</button></div>
+          <button id="apply-code" class="button primary full" type="button">Connect</button>
+        </div>
+      </div>
+      <div id="connected-view" class="connected-view" hidden><span class="connected-mark" aria-hidden="true">✓</span><div><strong>Direct connection established.</strong><p class="hint">You can now send text in both directions.</p></div></div>
+      <p id="setup-feedback" class="feedback" role="status" hidden></p>
+      <p id="setup-error" class="feedback error" role="alert" hidden></p>
+    </section>
+    <section class="panel chat-panel" aria-labelledby="chat-title">
+      <div class="panel-head"><div><p class="eyebrow">02 / MESSAGES</p><h2 id="chat-title">Send &amp; receive</h2></div><button id="clear-chat" class="button ghost small" type="button" disabled>Clear</button></div>
+      <div id="messages" class="messages" role="log" aria-label="Messages" aria-live="polite" aria-relevant="additions text">
+        <div id="empty-chat" class="empty-chat"><span class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 9h10M7 13h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span><p>No messages yet</p><span>Once connected, text you send and receive appears here.</span></div>
+      </div>
+      <form id="send-form" class="composer">
+        <label class="sr-only" for="message">Message</label>
+        <textarea id="message" rows="3" placeholder="Connect first to send text…" disabled></textarea>
+        <div class="composer-bottom"><span id="message-count" class="hint" aria-live="off">0 B / 1 MiB</span><button id="send" class="button primary" type="submit" disabled>Send text <span aria-hidden="true">↗</span></button></div>
+      </form>
+      <p id="chat-feedback" class="feedback" role="status" hidden></p>
+      <p id="chat-error" class="feedback error" role="alert" hidden></p>
+    </section>
+    <footer class="footer">
+      <div class="privacy"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="11" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Encrypted in transit by WebRTC. Messages are not stored on a server.</span></div>
+      <details><summary>Connection &amp; privacy notes</summary><p>For the best results, use the same Wi-Fi or LAN. On separate networks, optional STUN may help; this app has no TURN relay or automatic signaling. Exchange codes only with the intended device through a trusted channel. Keep both pages open. Messages exist in browser memory only and are lost when you reload or reset. Each message is limited to 1 MiB.</p></details>
+    </footer>
+  </main>
+</body>
+</html>
